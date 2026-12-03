@@ -858,16 +858,26 @@
   }
 
   // -----------------------------------------------------------------
-  // Gate de entorno: en build de producción exigimos CRISTINA_EMAIL
+  // Gate de entorno: en build de producción exigimos las variables del backoffice
   // -----------------------------------------------------------------
 
-  // Se invoca desde el build (test o pipeline). Si falta la var en prod,
-  // lanza Error — el backoffice no debe desplegarse sin gate UX configurado.
-  // La seguridad dura vive en RLS de Supabase; este gate es UX/aviso.
+  // Variables que el build de producción debe traer. Sin CRISTINA_EMAIL el
+  // gate UX del backoffice queda cerrado para todos; sin las claves de
+  // Supabase, la web publicada no puede ni iniciar sesión ni reservar.
+  const ENV_PRODUCCION_REQUERIDAS = ['CRISTINA_EMAIL', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY'];
+
+  // `src/_data/env.js` la llama al cargarse, así que el build (npx eleventy)
+  // aborta si falta alguna con NODE_ENV=production. El workflow de despliegue
+  // fija ese modo en el paso de build (lo comprueba tests/backoffice-logic.test.js).
+  // La seguridad dura vive en RLS de Supabase; este gate evita publicar una
+  // web sin configurar, no protege datos.
   function validarEnv(env) {
     const e = env || {};
-    if (e.NODE_ENV === 'production' && !e.CRISTINA_EMAIL) {
-      throw new Error('CRISTINA_EMAIL requerida en build de producción (backoffice gate UX)');
+    if (e.NODE_ENV === 'production') {
+      const faltan = ENV_PRODUCCION_REQUERIDAS.filter(function (k) { return !e[k]; });
+      if (faltan.length) {
+        throw new Error('Faltan variables en el build de producción: ' + faltan.join(', '));
+      }
     }
     return true;
   }
