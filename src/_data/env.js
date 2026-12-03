@@ -1,3 +1,8 @@
+// Con NODE_ENV=production (workflow de despliegue) el build aborta si falta
+// CRISTINA_EMAIL o alguna clave de Supabase: mejor un deploy rojo que una web
+// publicada con el backoffice cerrado y la sesión rota. Ver backoffice/logic.js.
+require('../backoffice/logic.js').validarEnv(process.env);
+
 const supabaseUrl = process.env.SUPABASE_URL || '';
 
 // URL de la Edge Function `lead-magnet-alta`. Por defecto la derivamos de

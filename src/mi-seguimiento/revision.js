@@ -96,15 +96,7 @@
 
   function saveDraft() {
     if (!form) return;
-    const data = {};
-    const fd = new FormData(form);
-    for (const [k, v] of fd.entries()) {
-      if (data[k] !== undefined) {
-        data[k] = [].concat(data[k], v);
-      } else {
-        data[k] = v;
-      }
-    }
+    const data = window.MsLogic.entriesToObject(new FormData(form).entries());
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
   }
   function loadDraft() {
@@ -180,15 +172,7 @@
       }
       try {
         // Recoge todos los campos del form (incluye radios, checkboxes, textareas).
-        const data = {};
-        const fd = new FormData(form);
-        for (const [k, v] of fd.entries()) {
-          if (data[k] !== undefined) {
-            data[k] = [].concat(data[k], v);
-          } else {
-            data[k] = v;
-          }
-        }
+        const data = window.MsLogic.entriesToObject(new FormData(form).entries());
         if (typeof window.onbSubmitRevision !== 'function') {
           throw new Error('Cliente Supabase no cargado');
         }

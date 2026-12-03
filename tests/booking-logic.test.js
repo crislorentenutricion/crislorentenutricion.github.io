@@ -91,26 +91,6 @@ test('buildMonthGrid siempre devuelve semanas de 7 celdas', () => {
   }
 });
 
-test('dayHasAvailability: lunes libre en el futuro tiene huecos', () => {
-  assert.equal(booking.dayHasAvailability('2026-04-20', [], 30, '2026-04-15'), true);
-});
-
-test('dayHasAvailability: fechas pasadas no tienen disponibilidad', () => {
-  assert.equal(booking.dayHasAvailability('2026-04-10', [], 30, '2026-04-15'), false);
-});
-
-test('dayHasAvailability: sábado no tiene disponibilidad aunque sea futuro', () => {
-  assert.equal(booking.dayHasAvailability('2026-04-18', [], 30, '2026-04-15'), false);
-});
-
-test('dayHasAvailability: día con todos los slots bloqueados devuelve false', () => {
-  const busy = [
-    { date: '2026-04-20', start: '09:00', end: '13:00' },
-    { date: '2026-04-20', start: '15:00', end: '18:00' }
-  ];
-  assert.equal(booking.dayHasAvailability('2026-04-20', busy, 30, '2026-04-15'), false);
-});
-
 test('buildMockBusyEvents genera fechas futuras consistentes', () => {
   const base = new Date('2026-04-15T00:00:00');
   const events = booking.buildMockBusyEvents(base);

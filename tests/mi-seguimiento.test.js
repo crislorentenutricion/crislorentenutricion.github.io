@@ -38,7 +38,6 @@ const {
   computeTodayView,
   buildCompraModel,
   computeCompraMeta,
-  withCompraToggle,
   applyCheckinOptimistic,
   revertCheckin,
   buildRevisionCtaCopy,
@@ -52,6 +51,7 @@ const {
   menuTieneOpciones,
   CAMPOS_CASILLAS,
   entriesToFormData,
+  entriesToObject,
 } = require("../src/mi-seguimiento/logic.js");
 
 // ------------------------------- toISO -------------------------------
@@ -1354,34 +1354,6 @@ test("computeCompraMeta: hechos=total → copy 'completa' + progressDone=true", 
   assert.equal(r.actionsHidden, false);
 });
 
-// ---------------------------- withCompraToggle ---------------------------
-
-test("withCompraToggle: key nueva → la añade y devuelve done=true", () => {
-  const r = withCompraToggle(new Set(), 'frutas-manzana');
-  assert.equal(r.done, true);
-  assert.ok(r.set.has('frutas-manzana'));
-});
-
-test("withCompraToggle: key ya presente → la quita y devuelve done=false", () => {
-  const r = withCompraToggle(new Set(['frutas-manzana', 'frutas-pera']), 'frutas-manzana');
-  assert.equal(r.done, false);
-  assert.ok(!r.set.has('frutas-manzana'));
-  assert.ok(r.set.has('frutas-pera'));
-});
-
-test("withCompraToggle: no muta el Set original (inmutable)", () => {
-  const orig = new Set(['a']);
-  const r = withCompraToggle(orig, 'b');
-  assert.deepEqual([...orig], ['a']);
-  assert.deepEqual([...r.set].sort(), ['a', 'b']);
-});
-
-test("withCompraToggle: key vacía / null → devuelve set igual y done=false", () => {
-  const r = withCompraToggle(new Set(['a']), '');
-  assert.deepEqual([...r.set], ['a']);
-  assert.equal(r.done, false);
-});
-
 // -------------------- applyCheckinOptimistic / revertCheckin --------------
 
 test("applyCheckinOptimistic: no existía iso → prev=undefined, map tiene el estado nuevo", () => {
@@ -1809,6 +1781,23 @@ test("esAyerEditable: cruce de año (1 ene 2026 mañana, ayer 31 dic 2025) → t
 
 test("CAMPOS_CASILLAS lista los cuatro grupos de casillas de la anamnesis", () => {
   assert.deepEqual([...CAMPOS_CASILLAS].sort(), ["alergias", "condiciones", "electrodomesticos", "no_gustan"]);
+});
+
+// El formulario de revisión quincenal no tiene grupos de casillas: serializa
+// las parejas del FormData tal cual, sin añadir los cuatro grupos de la anamnesis.
+test("entriesToObject: un name repetido pasa a array y el resto conserva el string", () => {
+  const data = entriesToObject([["peso", "61.5"], ["molestias", "a"], ["molestias", "b"], ["molestias", "c"]]);
+  assert.equal(data.peso, "61.5");
+  assert.deepEqual(data.molestias, ["a", "b", "c"]);
+});
+
+test("entriesToObject: no añade los grupos de la anamnesis (la revisión no los lleva)", () => {
+  const data = entriesToObject([["peso", "61.5"]]);
+  assert.deepEqual(Object.keys(data), ["peso"]);
+});
+
+test("entriesToObject: sin parejas devuelve un objeto vacío", () => {
+  assert.deepEqual(entriesToObject([]), {});
 });
 
 test("entriesToFormData: una sola casilla marcada sigue siendo array", () => {

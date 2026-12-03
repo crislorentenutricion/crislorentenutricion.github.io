@@ -671,17 +671,6 @@
     };
   }
 
-  // Toggle inmutable: devuelve un Set nuevo con el item añadido o quitado.
-  // `done` refleja el estado final del item para que el caller pinte el CSS.
-  // Si el Set original se comparte con otros consumers, no se muta.
-  function withCompraToggle(estadoSet, key) {
-    const s = new Set(estadoSet || []);
-    if (!key) return { set: s, done: false };
-    if (s.has(key)) { s.delete(key); return { set: s, done: false }; }
-    s.add(key);
-    return { set: s, done: true };
-  }
-
   // -----------------------------------------------------------------
   // Check-in optimista: aplicar + revertir
   // -----------------------------------------------------------------
@@ -863,21 +852,28 @@
   // ninguna marcada se guarda [] (la clave existe y dice "no marcó nada").
   const CAMPOS_CASILLAS = ['alergias', 'condiciones', 'electrodomesticos', 'no_gustan'];
 
-  // Convierte las parejas [name, value] de un FormData en el objeto de la
-  // anamnesis: un name repetido pasa a array, los CAMPOS_CASILLAS son siempre
-  // array y el resto de campos conserva su valor (string).
-  function entriesToFormData(entries) {
+  // Convierte las parejas [name, value] de un FormData en un objeto: un name
+  // repetido (casillas, selección múltiple) pasa a array y el resto conserva su
+  // valor (string). Lo usa tal cual el formulario de revisión quincenal.
+  function entriesToObject(entries) {
     const data = {};
     for (const [k, v] of entries) {
       data[k] = data[k] !== undefined ? [].concat(data[k], v) : v;
     }
+    return data;
+  }
+
+  // Anamnesis: igual que entriesToObject, pero los CAMPOS_CASILLAS son siempre
+  // array (también con una sola casilla marcada o ninguna).
+  function entriesToFormData(entries) {
+    const data = entriesToObject(entries);
     for (const campo of CAMPOS_CASILLAS) {
       data[campo] = data[campo] === undefined ? [] : [].concat(data[campo]);
     }
     return data;
   }
 
-  const api = { toISO, dayOfYear, MILESTONES, detectarMilestone, countStreak, detectarRachaRota, TIPS, tipDelDia, buildCalendarCells, getRevisionCtaState, formatFechaRelativa, visibleMeals, mealValueToOptions, opcionStorageKey, mealChoiceKey, applyMealChoice, menuTieneOpciones, detectPlatform, detectInAppBrowser, nombreAppEmbebida, esErrorTransitorio, primerNombre, primerNombreDesdeEmail, saludoPorHora, slugifyItem, compraStorageKey, totalItemsCompra, normalizeEmail, validateLoginForm, validateOtpCode, resolveInitialLogin, shouldShowInstallHint, shouldRehydrateOnVisibility, resolveInitialView, activeTabForView, shouldCelebrarMilestone, WEEKDAY_KEYS_JSON, esAyerEditable, computeDayView, computeTodayView, buildCompraModel, computeCompraMeta, withCompraToggle, applyCheckinOptimistic, revertCheckin, buildRevisionCtaCopy, shouldMostrarRevisionModal, shouldMostrarMenuNuevoModal, hydrateDashboard, CAMPOS_CASILLAS, entriesToFormData };
+  const api = { toISO, dayOfYear, MILESTONES, detectarMilestone, countStreak, detectarRachaRota, TIPS, tipDelDia, buildCalendarCells, getRevisionCtaState, formatFechaRelativa, visibleMeals, mealValueToOptions, opcionStorageKey, mealChoiceKey, applyMealChoice, menuTieneOpciones, detectPlatform, detectInAppBrowser, nombreAppEmbebida, esErrorTransitorio, primerNombre, primerNombreDesdeEmail, saludoPorHora, slugifyItem, compraStorageKey, totalItemsCompra, normalizeEmail, validateLoginForm, validateOtpCode, resolveInitialLogin, shouldShowInstallHint, shouldRehydrateOnVisibility, resolveInitialView, activeTabForView, shouldCelebrarMilestone, WEEKDAY_KEYS_JSON, esAyerEditable, computeDayView, computeTodayView, buildCompraModel, computeCompraMeta, applyCheckinOptimistic, revertCheckin, buildRevisionCtaCopy, shouldMostrarRevisionModal, shouldMostrarMenuNuevoModal, hydrateDashboard, CAMPOS_CASILLAS, entriesToObject, entriesToFormData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else if (typeof window !== 'undefined') window.MsLogic = api;
 })();

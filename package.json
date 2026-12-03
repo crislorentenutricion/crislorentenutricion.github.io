@@ -5,9 +5,9 @@
     "build": "eleventy",
     "serve": "eleventy --serve",
     "test": "npm run build && npm run test:unit",
-    "test:unit": "node --test tests/*.test.js",
+    "test:unit": "node --test --test-concurrency=4 tests/*.test.js",
     "test:build": "node --test tests/build-integrity.test.js",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=scripts/** --test-coverage-exclude=tests/** --test-coverage-lines=85 --test-coverage-branches=78 --test-coverage-functions=85 tests/*.test.js"
+    "test:coverage": "node --test --test-concurrency=4 --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=scripts/** --test-coverage-exclude=tests/** --test-coverage-lines=85 --test-coverage-branches=78 --test-coverage-functions=85 tests/*.test.js"
   },
   "repository": {
     "type": "git",
@@ -19,6 +19,9 @@
     "url": "https://github.com/crislorentenutricion/crislorentenutricion.github.io/issues"
   },
   "homepage": "https://github.com/crislorentenutricion/crislorentenutricion.github.io#readme",
+  "engines": {
+    "node": ">=22"
+  },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.2"
   }

@@ -7,4 +7,4 @@ const BLOG_JSON = path.join(SRC, "_data", "blog.json");
 const POSTS_DIR = path.join(SRC, "blog", "posts");
 const IMG_BLOG = path.join(SRC, "img", "blog");
 
-module.exports = { ROOT, SRC, SITE, BLOG_JSON, POSTS_DIR, IMG_BLOG };
+module.exports = { ROOT, SITE, BLOG_JSON, POSTS_DIR, IMG_BLOG };
