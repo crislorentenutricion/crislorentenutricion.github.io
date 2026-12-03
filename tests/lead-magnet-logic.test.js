@@ -215,3 +215,28 @@ test('mapLeadResponse: 200 + body undefined → tratar como error genérico', ()
   const res = lm.mapLeadResponse(200, undefined);
   assert.equal(res.kind, 'error');
 });
+
+/* ============================================================
+ * Mensaje de error de validación
+ * ============================================================ */
+
+test('validationMessage: una frase por tipo de error, con prioridad nombre > email > consentimiento', () => {
+  assert.match(lm.validationMessage({ nombre: 'nombre_required' }), /tu nombre/i);
+  assert.match(lm.validationMessage({ email: 'email_required' }), /necesito tu email/i);
+  assert.match(lm.validationMessage({ email: 'email_invalid' }), /no me cuadra/i);
+  assert.match(lm.validationMessage({ consent: 'consent_required' }), /pol[ií]tica de privacidad/i);
+  // Con varios errores a la vez sale solo el primero, en el orden del formulario.
+  assert.match(lm.validationMessage({ consent: 'consent_required', email: 'email_invalid', nombre: 'nombre_required' }), /tu nombre/i);
+  assert.match(lm.validationMessage({ consent: 'consent_required', email: 'email_invalid' }), /no me cuadra/i);
+});
+
+test('validationMessage: sin errores o con input roto devuelve cadena vacía', () => {
+  assert.equal(lm.validationMessage({}), '');
+  assert.equal(lm.validationMessage(null), '');
+  assert.equal(lm.validationMessage(undefined), '');
+});
+
+test('validationMessage: encaja con lo que devuelve validateLeadForm', () => {
+  const r = lm.validateLeadForm({ nombre: 'Ana', email: 'ana@x', consent: true });
+  assert.match(lm.validationMessage(r.errors), /no me cuadra/i);
+});

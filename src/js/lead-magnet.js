@@ -173,12 +173,7 @@
       });
 
       if (!validation.ok) {
-        let msg = '';
-        if (validation.errors.nombre) msg = 'Pon tu nombre, así te puedo saludar bien.';
-        else if (validation.errors.email === 'email_required') msg = 'Necesito tu email para mandarte el planificador.';
-        else if (validation.errors.email === 'email_invalid') msg = 'Ese email no me cuadra. Revísalo, por favor.';
-        else if (validation.errors.consent) msg = 'Para mandarte el planificador necesito que aceptes la política de privacidad.';
-        setStatus('error', msg);
+        setStatus('error', window.LeadMagnetLogic.validationMessage(validation.errors));
         track('lead_magnet_validation_failed', validation.errors);
         return;
       }

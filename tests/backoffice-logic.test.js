@@ -929,43 +929,79 @@ test("sanity: cada comando generado por agruparHoy apunta a una skill válida", 
 // validarEnv — gate de build en prod
 // ===================================================================
 
-test("validarEnv: producción sin CRISTINA_EMAIL → lanza", () => {
+const ENV_PROD_COMPLETO = {
+  NODE_ENV: "production",
+  CRISTINA_EMAIL: "cris@x.com",
+  SUPABASE_URL: "https://x.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x"
+};
+
+test("validarEnv: producción sin CRISTINA_EMAIL → lanza y la nombra", () => {
+  const { CRISTINA_EMAIL, ...sinEmail } = ENV_PROD_COMPLETO;
+  assert.throws(() => validarEnv(sinEmail), /CRISTINA_EMAIL/);
+});
+
+test("validarEnv: producción sin claves de Supabase → lanza y nombra las que faltan", () => {
   assert.throws(
-    () => validarEnv({ NODE_ENV: "production" }),
-    /CRISTINA_EMAIL requerida/
+    () => validarEnv({ NODE_ENV: "production", CRISTINA_EMAIL: "cris@x.com" }),
+    /SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY/
+  );
+  assert.throws(
+    () => validarEnv({ ...ENV_PROD_COMPLETO, SUPABASE_PUBLISHABLE_KEY: "" }),
+    /SUPABASE_PUBLISHABLE_KEY/
   );
 });
 
-test("validarEnv: producción con CRISTINA_EMAIL → ok", () => {
-  assert.equal(
-    validarEnv({ NODE_ENV: "production", CRISTINA_EMAIL: "cris@x.com" }),
-    true
-  );
+test("validarEnv: producción con las tres variables → ok", () => {
+  assert.equal(validarEnv(ENV_PROD_COMPLETO), true);
 });
 
-test("validarEnv: desarrollo sin CRISTINA_EMAIL → ok (solo gate en prod)", () => {
+test("validarEnv: fuera de producción no exige nada (build local, previews)", () => {
   assert.equal(validarEnv({ NODE_ENV: "development" }), true);
   assert.equal(validarEnv({}), true);
 });
 
-test("validarEnv: sube al proceso vía child_process con env controlado", () => {
-  // Simulamos el escenario real: el build de CI invocaría este validador
-  // con process.env. Comprobamos el contrato acoplado a process.env.
+test("validarEnv: contrato con process.env real vía child_process", () => {
   const { spawnSync } = require("node:child_process");
   const LOGIC = path.resolve(__dirname, "..", "src", "backoffice", "logic.js");
+  const code = `const { validarEnv } = require(${JSON.stringify(LOGIC)}); validarEnv(process.env);`;
 
-  const prodOk = spawnSync(process.execPath, [
-    "-e",
-    `const { validarEnv } = require(${JSON.stringify(LOGIC)}); validarEnv(process.env);`
-  ], { env: { NODE_ENV: "production", CRISTINA_EMAIL: "cris@x.com" } });
+  const prodOk = spawnSync(process.execPath, ["-e", code], { env: ENV_PROD_COMPLETO });
   assert.equal(prodOk.status, 0, `stderr: ${prodOk.stderr}`);
 
-  const prodFail = spawnSync(process.execPath, [
-    "-e",
-    `const { validarEnv } = require(${JSON.stringify(LOGIC)}); validarEnv(process.env);`
-  ], { env: { NODE_ENV: "production" } });
-  assert.notEqual(prodFail.status, 0, "esperaba exit != 0 sin CRISTINA_EMAIL en prod");
-  assert.match(String(prodFail.stderr), /CRISTINA_EMAIL requerida/);
+  const prodFail = spawnSync(process.execPath, ["-e", code], { env: { NODE_ENV: "production" } });
+  assert.notEqual(prodFail.status, 0, "esperaba exit != 0 sin variables en prod");
+  assert.match(String(prodFail.stderr), /CRISTINA_EMAIL/);
+});
+
+// El gate solo vale si el build lo llama: src/_data/env.js lo ejecuta al
+// cargarse y el workflow de despliegue activa el modo de producción.
+test("env.js llama a validarEnv: el build de producción falla sin variables", () => {
+  const { spawnSync } = require("node:child_process");
+  const ENV_JS = path.resolve(__dirname, "..", "src", "_data", "env.js");
+  const code = `require(${JSON.stringify(ENV_JS)});`;
+
+  const prodFail = spawnSync(process.execPath, ["-e", code], { env: { NODE_ENV: "production" } });
+  assert.notEqual(prodFail.status, 0, "env.js no aborta en producción sin CRISTINA_EMAIL ni Supabase");
+  assert.match(String(prodFail.stderr), /CRISTINA_EMAIL/);
+
+  const prodOk = spawnSync(process.execPath, ["-e", code], { env: ENV_PROD_COMPLETO });
+  assert.equal(prodOk.status, 0, `stderr: ${prodOk.stderr}`);
+
+  const dev = spawnSync(process.execPath, ["-e", code], { env: {} });
+  assert.equal(dev.status, 0, `el build local sin variables debe seguir pasando. stderr: ${dev.stderr}`);
+});
+
+test("deploy.yml construye en modo producción y pasa las tres variables que exige validarEnv", () => {
+  const deploy = fs.readFileSync(path.resolve(__dirname, "..", ".github", "workflows", "deploy.yml"), "utf8");
+  const paso = deploy.match(/- name: Build with 11ty[\s\S]*?(?=\n      - name:)/);
+  assert.ok(paso, "deploy.yml no tiene el paso «Build with 11ty»");
+  // Producción salvo en un PR (los PR de fork no reciben los secretos).
+  assert.match(paso[0], /NODE_ENV:.*'development'.*'production'/);
+  assert.match(paso[0], /github\.event_name == 'pull_request'/);
+  for (const v of ["CRISTINA_EMAIL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]) {
+    assert.match(paso[0], new RegExp(v + ":\\s*\\$\\{\\{\\s*secrets\\." + v), `el build no recibe ${v}`);
+  }
 });
 
 // ===================================================================

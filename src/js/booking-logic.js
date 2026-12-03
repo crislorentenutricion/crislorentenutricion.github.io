@@ -114,11 +114,6 @@ function buildMonthGrid(year, month) {
   return weeks;
 }
 
-function dayHasAvailability(isoDate, busyEvents, duration, todayIso) {
-  if (isoDate < todayIso) return false;
-  return computeAvailableSlots(isoDate, busyEvents, duration).length > 0;
-}
-
 /* ============================================================
  * CommonJS export para tests Node. En el navegador no aplica.
  * ============================================================ */
@@ -294,7 +289,6 @@ if (typeof module !== 'undefined' && module.exports) {
     intervalsOverlap,
     computeAvailableSlots,
     buildMonthGrid,
-    dayHasAvailability,
     WORKING_HOURS,
     SLOT_DURATION_MINUTES,
     buildMockBusyEvents,

@@ -1,51 +1,96 @@
 name: Deploy to GitHub Pages
 
+# Un push a main y cualquier PR pasan seguridad, build y tests con cobertura;
+# las ramas con PR no corren dos veces ni reciben los secretos de producción.
+# Solo un push a main (o el disparo manual desde main) publica.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1' # lunes: repaso semanal de seguridad, no publica
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-and-deploy:
+  seguridad:
+    name: Seguridad (Semgrep y gitleaks)
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout (historial completo para gitleaks)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      # Sin cuenta ni token: las reglas se bajan del registro público.
+      - name: Semgrep (p/default y p/secrets)
+        run: pipx run --spec semgrep==1.188.0 semgrep scan --config p/default --config p/secrets --metrics=off --error
+
+      # El binario se baja de la release y se verifica por SHA-256 antes de ejecutarlo.
+      # Los falsos positivos revisados (claves públicas por diseño) están en .gitleaksignore.
+      - name: gitleaks (todo el historial)
+        run: |
+          set -euo pipefail
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz
+          echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  gitleaks.tar.gz" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP/gitleaks" gitleaks
+          rm gitleaks.tar.gz
+          "$RUNNER_TEMP/gitleaks/gitleaks" git . --no-banner --redact --verbose
+
+  build-and-deploy:
+    needs: seguridad
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install dependencies
         run: npm ci
 
+      # En producción el build exige las variables (validarEnv). Un PR de fork no
+      # recibe los secretos, así que ahí se construye sin esa exigencia.
       - name: Build with 11ty
         run: npm run build
         env:
+          NODE_ENV: ${{ github.event_name == 'pull_request' && 'development' || 'production' }}
           AMPLITUDE_API_KEY: ${{ secrets.AMPLITUDE_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           CRISTINA_EMAIL: ${{ secrets.CRISTINA_EMAIL }}
 
-      - name: Run tests (unit)
-        run: npm run test:unit
+      # Tests con el umbral de cobertura (85/78/85), que hace fallar el paso si baja.
+      - name: Run tests (unit + coverage)
+        run: npm run test:coverage
         env:
           CRISTINA_EMAIL: ${{ secrets.CRISTINA_EMAIL }}
 
       - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./_site
 
       - name: Ping IndexNow (Bing, Yandex, Seznam, Naver)
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: node scripts/indexnow-ping.js
         continue-on-error: true

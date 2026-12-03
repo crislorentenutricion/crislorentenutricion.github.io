@@ -54,6 +54,18 @@ function validateLeadForm(input) {
   };
 }
 
+// Frase que ve la usuaria cuando `validateLeadForm` no pasa. Con varios errores
+// a la vez sale solo el primero, en el orden del formulario (nombre, email,
+// consentimiento). Cadena vacía si no hay nada que avisar.
+function validationMessage(errors) {
+  const e = errors || {};
+  if (e.nombre) return 'Pon tu nombre, así te puedo saludar bien.';
+  if (e.email === 'email_required') return 'Necesito tu email para mandarte el planificador.';
+  if (e.email === 'email_invalid') return 'Ese email no me cuadra. Revísalo, por favor.';
+  if (e.consent) return 'Para mandarte el planificador necesito que aceptes la política de privacidad.';
+  return '';
+}
+
 /* ============================================================
  * Construcción del payload POST a la Edge Function lead-magnet-alta
  * ============================================================ */
@@ -115,6 +127,7 @@ const __exports = {
   isValidEmail,
   normalizeNombre,
   validateLeadForm,
+  validationMessage,
   buildLeadPayload,
   mapLeadResponse
 };

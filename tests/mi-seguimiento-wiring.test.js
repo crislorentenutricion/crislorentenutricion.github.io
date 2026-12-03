@@ -176,6 +176,14 @@ test('empezar: collectFormData usa MsLogic.entriesToFormData y empezar.njk carga
   assert.match(njk, /<script src="\/mi-seguimiento\/logic\.js"><\/script>[\s\S]*<script src="\/mi-seguimiento\/empezar\.js"><\/script>/);
 });
 
+test('revision: saveDraft y el submit serializan con MsLogic.entriesToObject y revision.njk carga logic.js antes de revision.js', () => {
+  const js = read(MS_DIR, 'revision.js');
+  const njk = read(MS_DIR, 'revision.njk');
+  assert.equal((js.match(/MsLogic\.entriesToObject\(/g) || []).length, 2, 'guardado del borrador y envío');
+  assert.doesNotMatch(js, /new FormData\(form\);\s*for \(const \[k, v\]/, 'serialización duplicada: usar MsLogic.entriesToObject');
+  assert.match(njk, /<script src="\/mi-seguimiento\/logic\.js"><\/script>[\s\S]*<script src="\/mi-seguimiento\/revision\.js"><\/script>/);
+});
+
 // ---- Focus trap en todos los modales (aria-modal="true") ----
 // Cada página con modales carga focus-trap.js antes de su script y llama a
 // MsFocusTrap.autoTrapModals con un selector que cubre sus modales.
