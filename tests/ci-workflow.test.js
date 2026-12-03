@@ -16,9 +16,11 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"))
 
 // Devuelve el bloque de un job: desde «  nombre:» hasta el siguiente job o el final.
 function job(nombre) {
-  const m = deploy.match(new RegExp(`\\n  ${nombre}:\\n[\\s\\S]*?(?=\\n  [a-z][\\w-]*:\\n|$)`));
-  assert.ok(m, `deploy.yml no tiene el job «${nombre}»`);
-  return m[0];
+  const inicio = deploy.indexOf(`\n  ${nombre}:\n`);
+  assert.ok(inicio !== -1, `deploy.yml no tiene el job «${nombre}»`);
+  const resto = deploy.slice(inicio + 1);
+  const siguiente = resto.search(/\n {2}[a-z][\w-]*:\n/);
+  return "\n" + (siguiente === -1 ? resto : resto.slice(0, siguiente));
 }
 
 test("CI: Node 24 y package.json declara engines >=22", () => {
