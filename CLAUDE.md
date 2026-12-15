@@ -8,7 +8,7 @@ Sitio web de **Cris Lorente Nutrición** — 11ty (Eleventy) v3 + Nunjucks, desp
 
 ## Workflow
 
-1. Editar archivos en `src/` (NUNCA en `_site/`)
+1. Editar archivos en `src/`, no en `_site/` (es la salida del build y se regenera)
 2. Previsualizar: `npx eleventy --serve --port=3000`
 3. **Antes de commit**: `npm test` (unit + build, ~1s). Si falla algo, corregir o actualizar test (ver `web-tests.md`)
 4. Solo con aprobación de Cristina → commit + push → web live en ~2 min (CI ejecuta `test:unit` como gate antes del deploy)
