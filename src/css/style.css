@@ -577,6 +577,15 @@ h4 { font-size: 20px; line-height: 1.3; font-weight: 400; }
 .article-content li::marker { color: var(--verde-medio); }
 .article-content strong { color: var(--texto); font-weight: 500; }
 .article-content img { border-radius: 0; }
+.post-carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 32px 0 40px; scrollbar-width: none; }
+.post-carousel::-webkit-scrollbar { display: none; }
+.post-carousel-wrap { position: relative; padding: 0 52px; }
+.post-carousel-btn { border-radius: 50%; position: absolute; top: calc(min(460px, 110vw) / 2 - 22px); width: 44px; height: 44px; border: 1px solid var(--linea); background: rgba(255, 255, 255, 0.85); color: var(--texto); font-size: 26px; line-height: 1; cursor: pointer; }
+.post-carousel-btn.is-prev { left: 0; }
+.post-carousel-btn.is-next { right: 0; }
+.post-carousel figure { flex: 0 0 100%; scroll-snap-align: start; margin: 0; text-align: center; }
+.post-carousel img { width: 100%; height: min(460px, 110vw); object-fit: contain; display: block; }
+.post-carousel figcaption { margin-top: 10px; font-family: var(--display); font-style: italic; font-size: 17px; color: var(--texto-art); }
 .article-content blockquote { margin: 40px 0; padding: 26px 0; background: none; border: 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); border-radius: 0; }
 .article-content blockquote p { font-family: var(--display); font-style: italic; font-size: 26px; line-height: 1.45; color: var(--verde-oscuro); margin-bottom: 0; }
 .article-content table { width: 100%; border-collapse: collapse; margin: 12px 0 32px; }

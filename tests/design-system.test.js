@@ -50,7 +50,8 @@ const sinDecoracion = (nombre, css) => {
 test('style.css (web pública): sin degradados, sombras ni radios', () => {
   // El bloque del backoffice conserva sus formas propias (celdas redondas del calendario).
   const publico = styleCss.split(/\/\* =+\s*BACKOFFICE/)[0];
-  sinDecoracion('style.css', publico);
+  // Excepción pedida por Cristina: las flechas del carrusel de los posts son redondas.
+  sinDecoracion('style.css', publico.replace(/^\.post-carousel-btn \{[^}]*\}/m, ''));
 });
 
 test('booking.css: sin degradados, sombras ni radios', () => sinDecoracion('booking.css', read('booking.css')));
